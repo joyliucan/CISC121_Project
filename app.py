@@ -196,6 +196,7 @@ with gr.Blocks() as demo:
   status_text = gr.Markdown("") # Text that updates
   sorted_table = gr.Dataframe( # Sorted table
       headers=sorted_columns,
+      datatype=["number", "str", "number", "bool", "number", "number"],
       interactive=False,
       label="Sorted Packing List",
   )
