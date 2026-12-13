@@ -63,7 +63,8 @@ python app.py
 
 
 #### Test Cases
-
+|Label|Weight|Fragile|Priority|
+|-|-|-|-|-|
 |Box1|10|True|1|
 |Box2|10|True|1|
 |Box3|text|False|2|
@@ -76,11 +77,11 @@ python app.py
 
 
 Expected outcome:
-
-|Box7|44.8|5|false|10.5|
+|Label|Weight|Fragile|Priority|Score|
 |-|-|-|-|-|
-|Box1|20|1|true|10|
-|Box2|20|1|true|10|
+| Box6 | 10.5 | false | 5 | 44.8 |
+| Box1 | 10 | true | 1 | 20 |
+| Box2 | 10 | true | 1 | 20 |
 
 
 
