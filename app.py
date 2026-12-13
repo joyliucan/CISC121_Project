@@ -103,14 +103,14 @@ sorted_columns = ["Rank", "Label", "Score", "Priority", "Fragile", "Weight"]
 def build_table_df(box_list):
   rows = []
   rank = 1
-  for b in box_list:
+ for b in box_list:
     rows.append({
         "Rank": rank,
         "Label": b.label,
-        "Score": round(score(b), 1),
-        "Priority": b.priority,
-        "Fragile": b.fragile,
         "Weight": b.weight,
+        "Fragile": b.fragile,
+        "Priority": b.priority,
+        "Score": round(score(b), 1),
     })
     rank = rank + 1
   return pd.DataFrame(rows, columns=sorted_columns)
