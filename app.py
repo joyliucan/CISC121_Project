@@ -9,6 +9,7 @@ class Box:
     self.fragile = fragile
     self.priority = priority
 
+# Calculates the score of boxes (higher score = top of list)
 def score(Box):
   if Box.fragile:
     fragile = 15
@@ -17,11 +18,12 @@ def score(Box):
   score = (Box.priority*10) + fragile - (Box.weight* 0.5)
   return score
 
+# Splits boxes
 def merge_sort(boxes, start=0, moves=None):
     if moves is None:
-        moves = []
+        moves = [] # new list to record placements
 
-    if len(boxes) <= 1:
+    if len(boxes) <= 1: # Base case if list consists of 0 or 1 box
         return boxes, moves
 
     mid = len(boxes) // 2
@@ -30,12 +32,14 @@ def merge_sort(boxes, start=0, moves=None):
     merged = merge(left, right, start, moves)
     return merged, moves
 
+# Combines two sorted lists
 def merge(left, right, start, moves):
   out = []
   i = 0
   j = 0
   slot = start
 
+  # Compare front items
   while i < len(left) and j < len(right):
     if score(left[i]) >= score(right[j]):
       item = left[i]
@@ -47,6 +51,7 @@ def merge(left, right, start, moves):
     out.append(item)
     slot = slot + 1
 
+  # Take out remaining items from left
   while i < len(left):
     item = left[i]
     moves.append((item.label, slot))
@@ -54,6 +59,7 @@ def merge(left, right, start, moves):
     i = i + 1
     slot = slot + 1
 
+  # Take out remaining items from right
   while j < len(right):
     item = right[j]
     moves.append((item.label, slot))
@@ -63,44 +69,41 @@ def merge(left, right, start, moves):
 
   return out
 
+# Turns valid rows into Box objects
 def get_boxes(df):
-  if df is None or len(df) == 0:
+  if df is None or len(df) == 0: # If df has 0 rows, return an empty list
     return []
 
   boxes = []
-  for idx, row in df.iterrows():
+  for _, row in df.iterrows(): # Loops over dataframe rows
     label = str(row.get("Label", "")).strip()
-    if label == "" or label.lower() == "nan":
-      continue
+    if label == "" or label.lower() == "nan": # If weight or priority is missing
+      continue # Skip the row
 
     raw_weight = row.get("Weight")
     raw_priority = row.get("Priority")
-    if raw_weight is None or raw_priority is None or pd.isna(raw_weight) or pd.isna(raw_priority):
+    if pd.isna(raw_weight) or pd.isna(raw_priority):
       continue
 
-    try:
+    try: # Make sure wrong data types are caught
       weight = float(raw_weight)
       priority = int(float(raw_priority))
     except (ValueError, TypeError):
       continue
 
-    fragile_val = row.get("Fragile", False)
-    if isinstance(fragile_val, bool):
-      fragile = fragile_val
-    else:
-      fragile = str(fragile_val).strip().lower() in {"true", "1", "yes"}
+    raw_fragile = row.get("Fragile", False)
 
     boxes.append(Box(label, weight, fragile, priority))
 
   return boxes
 
-
 sorted_columns = ["Rank", "Label", "Score", "Priority", "Fragile", "Weight"]
 
-
+# Converts box objects into pandas Dataframe
 def build_table_df(box_list):
   rows = []
-  for rank, b in enumerate(box_list, start=1):
+  rank = 1
+  for b in box_list:
     rows.append({
         "Rank": rank,
         "Label": b.label,
@@ -109,26 +112,33 @@ def build_table_df(box_list):
         "Fragile": b.fragile,
         "Weight": b.weight,
     })
+    rank = rank + 1
   return pd.DataFrame(rows, columns=sorted_columns)
 
-
+# Builds a frame of where the boxes are after applying active moves
 def build_step_boxes(all_boxes, active_moves):
   by_label = {}
   for b in all_boxes:
     by_label[b.label] = b
 
   slots = [None] * len(all_boxes)
-  placed_labels = set()
+  placed_labels = [] # tracks which labels have been placed
 
   for moved_label, slot in active_moves:
-    if 0 <= slot < len(slots) and moved_label in by_label:
+    # Only place if slot is valid within list bounds and moved label exists
+    if slot >= 0 and slot < len(slots) and moved_label in by_label:
       slots[slot] = by_label[moved_label]
-      placed_labels.add(moved_label)
+      if moved_label not in placed_labels: # Check to avoid adding the same label more than once
+        placed_labels.append(moved_label)
 
-  leftovers = [b for b in all_boxes if b.label not in placed_labels]
+  leftovers = [] # Boxes not in a move slot yet
+  for b in all_boxes:
+    if b.label not in placed_labels: # Add leftovers
+      leftovers.append(b)
+
   leftover_idx = 0
   view = []
-  for item in slots:
+  for item in slots: # If a box was not placed in slot, fill from leftovers
     if item is not None:
       view.append(item)
     else:
@@ -137,39 +147,41 @@ def build_step_boxes(all_boxes, active_moves):
 
   return view
 
-
+# Generator function
 def sort_boxes(df):
   boxes = get_boxes(df)
   empty_result = pd.DataFrame(columns=sorted_columns)
 
-  if not boxes:
+  if len(boxes) == 0: # If there are no boxes, end early
     yield empty_result, "No valid boxes to sort."
     return
 
-  yield build_table_df(boxes), "Sorting..."
-  time.sleep(0.4)
+  yield build_table_df(boxes), "Sorting..." # Send initial table
+  time.sleep(1)
 
   ordered, move_log = merge_sort(boxes)
 
-  for idx, (moved_label, slot) in enumerate(move_log):
+  idx = 0
+  for moved_label, slot in move_log: # Change frame for each move
     current_view = build_step_boxes(boxes, move_log[: idx + 1])
-    yield build_table_df(current_view), f"Sorting... moving {moved_label}"
+    yield build_table_df(current_view), f"Moving {moved_label}"
     time.sleep(1)
+    idx = idx + 1
 
-  yield build_table_df(ordered), "Sorted"
+  yield build_table_df(ordered), "Finished sorting"
 
-
+# Default beginning row
 empty_input_df = pd.DataFrame({
-    "Label": [""],
+    "Label": ["Box"],
     "Weight": [0.0],
     "Fragile": [False],
     "Priority": [1],
 })
 
 with gr.Blocks() as demo:
-  gr.Markdown("### Move-In Packing Priority")
+  gr.Markdown("## Move-In Packing Priority")
 
-  table = gr.Dataframe(
+  table = gr.Dataframe( # Input table
       value=empty_input_df,
       datatype=["str", "number", "bool", "number"],
       interactive=True,
@@ -177,19 +189,16 @@ with gr.Blocks() as demo:
       column_count=(4, "fixed"),
   )
 
-  sort_btn = gr.Button("Sort")
-  status_text = gr.Markdown("")
-  sorted_table = gr.Dataframe(
+  sort_btn = gr.Button("Sort") # Sort button
+  status_text = gr.Markdown("") # Text that updates
+  sorted_table = gr.Dataframe( # Sorted table
       headers=sorted_columns,
-      datatype=["number", "str", "number", "number", "bool", "number"],
       interactive=False,
       label="Sorted Packing List",
   )
 
+  # Clicking the button takes table as input and updates outputs
   sort_btn.click(fn=sort_boxes, inputs=table, outputs=[sorted_table, status_text])
 
-import os
-
 if __name__ == "__main__":
-  port = int(os.environ.get("PORT", 10000))
-  demo.launch(server_name="0.0.0.0", server_port=port)
+  demo.launch(server_name="0.0.0.0", server_port=10000)
