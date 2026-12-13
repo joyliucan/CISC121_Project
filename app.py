@@ -91,8 +91,8 @@ def get_boxes(df):
     except (ValueError, TypeError):
       continue
 
-    raw_fragile = row.get("Fragile", False)
-
+    fragile = row.get("Fragile", False)
+    
     boxes.append(Box(label, weight, fragile, priority))
 
   return boxes
