@@ -65,16 +65,13 @@ python app.py
 #### Test Cases
 
 |Box1|10|True|1|
-|-|-|-|-|
 |Box2|10|True|1|
 |Box3|text|False|2|
 |Box4|10|False|text|
-|Box5|text|True|text|
 ||5.5|False|5|
-|Box7|10.5|False|5.5|
-|Box8||False|5|
+|Box6|10.5|False|5.5|
 ||7.5|False||
-|Box10||False||
+|Box8||False||
 
 
 
