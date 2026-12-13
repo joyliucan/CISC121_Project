@@ -180,6 +180,9 @@ empty_input_df = pd.DataFrame({
 
 with gr.Blocks() as demo:
   gr.Markdown("## Move-In Packing Priority")
+  gr.Markdown(
+    "Score rule: `(Priority * 10) + (15 if Fragile) - (Weight * 0.5)`. Incomplete or invalid rows are skipped."
+)
 
   table = gr.Dataframe( # Input table
       value=empty_input_df,
